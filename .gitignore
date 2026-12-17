@@ -1,0 +1,11 @@
+# Local real-world Tableau workbooks & generated outputs
+samples/*.twb
+samples/*.twbx
+samples/*.json
+blueprints/
+marketing/
+.cache/
+.wrangler/
+.env
+__pycache__/
+*.pyc

@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none';" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230c0e11' stroke='%23f59e0b' stroke-width='3'/><path d='M7 23V15h4v8H7zm7 0V11h4v12h-4zm7 0V7h4v16h-4z' fill='%23f59e0b'/></svg>" />
+  <title>Sample Migration Blueprint — Enterprise Sales Demo</title>
+  <style>
+    :root {
+      --bg: #0c0e11;
+      --surface: #13161c;
+      --surface-elev: #191d25;
+      --border: #2a303c;
+      --border-ink: #3a4252;
+      --shadow-hard: 4px 4px 0 #000000;
+      --shadow-sm: 2px 2px 0 #000000;
+
+      --text: #eef1f6;
+      --text-muted: #98a2b3;
+      --text-subtle: #667085;
+
+      --gold: #f59e0b;
+      --gold-dim: rgba(245, 158, 11, 0.14);
+      --gold-ink: #0c0e11;
+
+      --green: #4ade80;
+      --green-bg: rgba(74, 222, 128, 0.12);
+      --green-border: rgba(74, 222, 128, 0.38);
+
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.14);
+      --rose-border: rgba(251, 113, 133, 0.42);
+
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.12);
+      --sky-border: rgba(56, 189, 248, 0.38);
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+      border-bottom: 2px solid var(--border);
+    }
+    .topbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .sample-tag {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: var(--gold-dim);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 4px 10px;
+    }
+
+    /* Buttons & Links */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 2px solid var(--border-ink);
+      background: var(--surface-elev);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .btn:hover {
+      border-color: var(--gold);
+      transform: translate(-1px, -1px);
+    }
+    .btn-primary {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--gold-ink);
+    }
+    .btn-primary:hover {
+      background: #fbbf24;
+      border-color: #fbbf24;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.72rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-hard);
+      padding: 20px 22px;
+      margin-bottom: 20px;
+    }
+
+    /* Hero Verdict */
+    .verdict-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 22px;
+      align-items: center;
+      border-left: 5px solid var(--gold);
+    }
+    @media (max-width: 720px) {
+      .verdict-card { grid-template-columns: 1fr; }
+    }
+    .complexity-ring {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: conic-gradient(#f59e0b 0deg 146deg, #232834 146deg 360deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #000;
+      box-shadow: var(--shadow-sm);
+    }
+    .complexity-ring-inner {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+    }
+    .ring-score {
+      font-family: var(--mono);
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+    .ring-unit {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--text-subtle);
+      letter-spacing: 0.08em;
+    }
+    .verdict-meta {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .verdict-headline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .stamp-medium {
+      padding: 4px 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      background: var(--gold);
+      color: var(--gold-ink);
+      border: 2px solid #000;
+      box-shadow: var(--shadow-sm);
+    }
+    .verdict-effort {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .verdict-saving {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--green);
+    }
+
+    /* KPI Matrix */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-hard);
+      margin-bottom: 24px;
+    }
+    @media (max-width: 820px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi-card {
+      background: var(--surface);
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-subtle);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .val-gold { color: var(--gold); }
+    .val-rose { color: var(--rose); }
+    .val-green { color: var(--green); }
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Section Headings */
+    .sec-title {
+      margin: 0 0 12px;
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      text-align: left;
+    }
+    th {
+      background: var(--bg);
+      color: var(--text-subtle);
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-std { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+    .badge-lod { background: var(--gold-dim); color: var(--gold); border-color: rgba(245, 158, 11, 0.45); }
+    .badge-tc { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-border); }
+    .badge-param { background: var(--sky-bg); color: var(--sky); border-color: var(--sky-border); }
+
+    /* Two-column Comparison & Rewrite Grids */
+    .rewrite-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    @media (max-width: 820px) {
+      .rewrite-grid { grid-template-columns: 1fr; }
+    }
+    .rewrite-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 14px;
+    }
+    .rewrite-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .code-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-subtle);
+      margin: 8px 0 4px;
+    }
+    .code-label.verified {
+      color: var(--green);
+    }
+    pre.code-block {
+      margin: 0;
+      padding: 10px 12px;
+      background: #080a0d;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* How-to-Import Callout */
+    .howto-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--green);
+      padding: 12px 14px;
+      margin: 12px 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .howto-box strong { color: var(--text); }
+    .howto-box ol {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+    .howto-box li { margin-bottom: 4px; }
+
+    /* QA Checklist */
+    .qa-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .qa-list li { margin-bottom: 6px; }
+    .qa-list strong { color: var(--text); }
+
+    details {
+      margin-top: 10px;
+    }
+    details summary {
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold);
+      user-select: none;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chip {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* Bottom CTA */
+    .cta-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-color: var(--gold);
+      background: linear-gradient(135deg, var(--surface) 0%, #1a160c 100%);
+    }
+    .cta-title {
+      margin: 0 0 6px;
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+    .cta-copy {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .cta-copy strong { color: var(--text); }
+    .muted { color: var(--text-muted); }
+
+    .footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 2px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-subtle);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="topbar">
+      <div class="topbar-left">
+        <a class="btn" href="./index.html">&larr; Back to Auditor</a>
+        <span class="sample-tag" id="sampleTag">Sample 48h Deliverable &middot; Demo Workbook &middot; Medium Tier</span>
+      </div>
+      <a class="btn btn-primary" id="topRequestBtn" href="#">Contact for Pricing / Free Pilot &rarr;</a>
+    </nav>
+
+    <!-- 1. Executive Verdict -->
+    <section class="card verdict-card">
+      <div class="complexity-ring">
+        <div class="complexity-ring-inner">
+          <span class="ring-score">65</span>
+          <span class="ring-unit">PTS</span>
+        </div>
+      </div>
+      <div>
+        <div class="verdict-meta">WORKBOOK: enterprise_sales_demo.twb // TABLEAU 2024.2.0 // XML v18.1</div>
+        <div class="verdict-headline">
+          <span class="stamp-medium">MEDIUM RISK</span>
+          <span class="verdict-effort">EST. DEV &amp; QA EFFORT: 2&ndash;5 DAYS (16&ndash;40 HRS)</span>
+        </div>
+        <div class="verdict-saving">DEAD-WEIGHT CLEANUP: -2 UNUSED / ORPHAN CALCULATIONS EXCLUDED FROM SCORE</div>
+        <div style="font-size:0.76rem; color:var(--text-subtle); margin-top:4px;">
+          Build + QA estimate from workbook XML; excludes data-warehouse refactors, gateways, and stakeholder redesign.
+        </div>
+        <div class="muted" id="verdictTierNote" style="font-size:0.84rem; margin-top:6px;">
+          This is the finished Blueprint for the <a href="./index.html?demo=1" style="color:var(--gold);">built-in Demo Workbook</a> in the Auditor (65 pts, Medium complexity). Every Custom SQL query, LOD, table calculation, and parameter below is translated into verified DAX and paste-ready TMDL.
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Matrix -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Active Measures</div>
+        <div class="kpi-value">9</div>
+        <div class="kpi-sub">11 defined &middot; all 9 translated</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">LOD &amp; Table Calcs</div>
+        <div class="kpi-value val-rose">6</div>
+        <div class="kpi-sub">3 LODs &middot; 3 table calcs</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Dead Weight Cut</div>
+        <div class="kpi-value val-green">-2</div>
+        <div class="kpi-sub">Excluded from TMDL</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Target Star Schema</div>
+        <div class="kpi-value val-gold">2 + 5</div>
+        <div class="kpi-sub">2 Facts &middot; 3 Dims &middot; 2 Params</div>
+      </div>
+    </section>
+
+    <!-- 2. Recommended Star Schema -->
+    <section class="card">
+      <h2 class="sec-title">1. Target Power BI Star Schema</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Target Table</th>
+              <th>Role</th>
+              <th>Modeling &amp; Relationship Plan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code style="color:var(--gold); font-family:var(--mono);">Fact_Orders</code></td>
+              <td>Fact Table</td>
+              <td class="muted">Replaces Postgres <code>Enterprise Orders</code> Custom SQL via warehouse view <code>analytics.vw_closed_orders</code> so Power Query keeps native query folding and incremental refresh.</td>
+            </tr>
+            <tr>
+              <td><code style="color:var(--gold); font-family:var(--mono);">Fact_Regional_Targets</code></td>
+              <td>Fact Table</td>
+              <td class="muted">Ingests <code>Regional Targets (Excel)</code> via Power Query M; links to <code>Dim_Region[region]</code> (many-to-one) so both facts filter together on regional pages.</td>
+            </tr>
+            <tr>
+              <td><code style="color:var(--sky); font-family:var(--mono);">Dim_Date</code></td>
+              <td>Marked Date Table</td>
+              <td class="muted">1:* to <code>Fact_Orders[order_date]</code>. Supplies <code>YearMonth</code> + integer <code>YearMonthSort</code> columns required by <code>Rolling 3M Sales</code> and <code>Cumulative Revenue</code>.</td>
+            </tr>
+            <tr>
+              <td><code style="color:var(--sky); font-family:var(--mono);">Dim_Customer</code> &amp; <code style="color:var(--sky); font-family:var(--mono);">Dim_Region</code></td>
+              <td>Conformed Dimensions</td>
+              <td class="muted">Split distinct <code>customer_id</code> and <code>region</code> keys out of the flat fact extract to support <code>Top N Customer Flag</code> ranking and shared slicers across both dashboards.</td>
+            </tr>
+            <tr>
+              <td><code style="color:var(--sky); font-family:var(--mono);">Param_Target_Margin</code> &amp; <code style="color:var(--sky); font-family:var(--mono);">Param_Top_N_Customers</code></td>
+              <td>Disconnected What-If Tables</td>
+              <td class="muted">Replace Tableau parameters via Power BI Numeric Range Parameters: <code>GENERATESERIES(0, 1, 0.01)</code> (default <code>0.25</code>) and <code>GENERATESERIES(1, 100, 1)</code> (default <code>10</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Custom SQL Migration Plan -->
+    <section class="card">
+      <h2 class="sec-title">2. Custom SQL Migration Plan (1 Query Found)</h2>
+      <p class="muted" style="margin:0 0 10px; font-size:0.85rem;">
+        Pasting raw Custom SQL into Power Query breaks query folding unless wrapped with <code>Value.NativeQuery(..., [EnableFolding=true])</code>. Materialize the Postgres filter as a view so incremental refresh and downstream folding work out of the box.
+      </p>
+      <div class="rewrite-grid">
+        <div class="rewrite-box">
+          <div class="rewrite-head">
+            <span>Tableau Custom SQL</span>
+            <span class="badge badge-lod">Postgres</span>
+          </div>
+          <div class="code-label">Extracted From Workbook</div>
+          <pre class="code-block">SELECT o.order_id, o.order_date, o.customer_id,
+       o.segment, o.region, o.sales, o.profit, o.discount
+FROM analytics.fact_orders o
+WHERE o.status = 'CLOSED'</pre>
+        </div>
+        <div class="rewrite-box">
+          <div class="rewrite-head">
+            <span>Power BI Target View</span>
+            <span class="badge badge-std">Query Folding Safe</span>
+          </div>
+          <div class="code-label verified">Materialize in Warehouse / Connect via PostgreSQL.Database</div>
+          <pre class="code-block">CREATE OR REPLACE VIEW analytics.vw_closed_orders AS
+SELECT order_id, order_date, customer_id,
+       segment, region, sales, profit, discount
+FROM analytics.fact_orders
+WHERE status = 'CLOSED';</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Complete Verified DAX Map (All 9 Active Measures) -->
+    <section class="card">
+      <h2 class="sec-title">3. Verified DAX Translation Map (All 9 Active Measures)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Measure</th>
+              <th>Tableau Type</th>
+              <th>Sheets</th>
+              <th>Verified Power BI Approach</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Profit Ratio</strong></td>
+              <td><span class="badge badge-std">Standard</span></td>
+              <td style="font-family:var(--mono);">1</td>
+              <td class="muted"><code>DIVIDE([Total Profit], [Total Sales], 0)</code> &mdash; divide-by-zero safe, formatted <code>0.0%</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Meets Target Margin</strong></td>
+              <td><span class="badge badge-param">Param</span></td>
+              <td style="font-family:var(--mono);">1</td>
+              <td class="muted">Compares <code>[Profit Ratio]</code> against <code>SELECTEDVALUE('Param_Target_Margin'[Target Margin %], 0.25)</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Customer Lifetime Sales</strong></td>
+              <td><span class="badge badge-lod">FIXED LOD</span></td>
+              <td style="font-family:var(--mono);">2</td>
+              <td class="muted"><code>CALCULATE([Total Sales], REMOVEFILTERS('Fact_Orders'), VALUES('Fact_Orders'[customer_id]))</code> &mdash; preserves active customer set while clearing date/region/segment filters.</td>
+            </tr>
+            <tr>
+              <td><strong>Avg Region Order Value</strong></td>
+              <td><span class="badge badge-lod">INCLUDE LOD</span></td>
+              <td style="font-family:var(--mono);">1</td>
+              <td class="muted"><code>AVERAGEX(VALUES('Fact_Orders'[order_id]), [Total Sales])</code> &mdash; evaluates sales at <code>order_id</code> grain inside any visual filter context.</td>
+            </tr>
+            <tr>
+              <td><strong>Pct of Total Excl Segment</strong></td>
+              <td><span class="badge badge-lod">EXCLUDE LOD</span></td>
+              <td style="font-family:var(--mono);">1</td>
+              <td class="muted">Divides <code>[Total Sales]</code> by <code>CALCULATE([Total Sales], REMOVEFILTERS('Fact_Orders'[segment]))</code> &mdash; removes only <code>segment</code> while keeping all other slicers.</td>
+            </tr>
+            <tr>
+              <td><strong>Rolling 3M Sales</strong></td>
+              <td><span class="badge badge-tc">WINDOW_SUM</span></td>
+              <td style="font-family:var(--mono);">1</td>
+              <td class="muted">Modern DAX <code>WINDOW(-2, REL, 0, REL, ALLSELECTED('Dim_Date'[YearMonth], 'Dim_Date'[YearMonthSort]), ORDERBY(...))</code> matching Tableau&rsquo;s 3-month frame.</td>
+            </tr>
+            <tr>
+              <td><strong>Cumulative Revenue</strong></td>
+              <td><span class="badge badge-tc">RUNNING_SUM</span></td>
+              <td style="font-family:var(--mono);">1</td>
+              <td class="muted"><code>WINDOW(1, ABS, 0, REL, ALLSELECTED('Dim_Date'[YearMonth], 'Dim_Date'[YearMonthSort]), ORDERBY(...))</code> &mdash; running total over the active date axis.</td>
+            </tr>
+            <tr>
+              <td><strong>Top N Customer Flag</strong></td>
+              <td><span class="badge badge-tc">INDEX + Param</span></td>
+              <td style="font-family:var(--mono);">1</td>
+              <td class="muted"><code>RANKX(ALLSELECTED('Dim_Customer'[customer_id]), [Customer Lifetime Sales], , DESC, Dense)</code> returning <code>1/0</code> for direct use in a Power BI visual-level filter.</td>
+            </tr>
+            <tr>
+              <td><strong>Target Variance</strong></td>
+              <td><span class="badge badge-std">Standard</span></td>
+              <td style="font-family:var(--mono);">1</td>
+              <td class="muted"><code>SUM('Fact_Regional_Targets'[target_sales]) - SUM('Fact_Regional_Targets'[actual_sales])</code> across the Excel targets table.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Highlighted Before -> After Rewrites -->
+      <div class="rewrite-grid">
+        <div class="rewrite-box">
+          <div class="rewrite-head">
+            <span>Customer Lifetime Sales</span>
+            <span class="badge badge-lod">FIXED LOD</span>
+          </div>
+          <div class="code-label">Tableau Formula</div>
+          <pre class="code-block">{ FIXED [Customer ID] : SUM([Sales]) }</pre>
+          <div class="code-label verified">Verified DAX</div>
+          <pre class="code-block">CALCULATE (
+    [Total Sales],
+    REMOVEFILTERS ( 'Fact_Orders' ),
+    VALUES ( 'Fact_Orders'[customer_id] )
+)</pre>
+        </div>
+
+        <div class="rewrite-box">
+          <div class="rewrite-head">
+            <span>Pct of Total Excl Segment</span>
+            <span class="badge badge-lod">EXCLUDE LOD</span>
+          </div>
+          <div class="code-label">Tableau Formula</div>
+          <pre class="code-block">SUM([Sales]) / SUM({ EXCLUDE [Segment] : SUM([Sales]) })</pre>
+          <div class="code-label verified">Verified DAX</div>
+          <pre class="code-block">VAR _SegmentSales = [Total Sales]
+VAR _AllSegments =
+    CALCULATE (
+        [Total Sales],
+        REMOVEFILTERS ( 'Fact_Orders'[segment] )
+    )
+RETURN
+    DIVIDE ( _SegmentSales, _AllSegments, 0 )</pre>
+        </div>
+
+        <div class="rewrite-box">
+          <div class="rewrite-head">
+            <span>Rolling 3M Sales</span>
+            <span class="badge badge-tc">WINDOW_SUM</span>
+          </div>
+          <div class="code-label">Tableau Formula</div>
+          <pre class="code-block">WINDOW_SUM(SUM([Sales]), -2, 0)</pre>
+          <div class="code-label verified">Verified DAX</div>
+          <pre class="code-block">CALCULATE (
+    [Total Sales],
+    WINDOW (
+        -2, REL,
+        0, REL,
+        ALLSELECTED ( 'Dim_Date'[YearMonth], 'Dim_Date'[YearMonthSort] ),
+        ORDERBY ( 'Dim_Date'[YearMonthSort], ASC )
+    )
+)</pre>
+        </div>
+
+        <div class="rewrite-box">
+          <div class="rewrite-head">
+            <span>Top N Customer Flag</span>
+            <span class="badge badge-tc">INDEX + Param</span>
+          </div>
+          <div class="code-label">Tableau Formula</div>
+          <pre class="code-block">INDEX() &lt;= [Parameters].[Top N Customers]</pre>
+          <div class="code-label verified">Verified DAX (Visual Filter = 1)</div>
+          <pre class="code-block">VAR _TopN = SELECTEDVALUE ( 'Param_Top_N_Customers'[Top N Customers], 10 )
+VAR _Rank =
+    RANKX (
+        ALLSELECTED ( 'Dim_Customer'[customer_id] ),
+        [Customer Lifetime Sales],
+        ,
+        DESC,
+        Dense
+    )
+RETURN
+    IF ( NOT ISBLANK ( [Customer Lifetime Sales] ) &amp;&amp; _Rank &lt;= _TopN, 1, 0 )</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Ready-to-Import Power BI TMDL -->
+    <section class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <h2 class="sec-title" style="margin:0;">4. Ready-to-Import Power BI TMDL (<code>_Measures.tmdl</code>)</h2>
+        <button type="button" class="btn btn-sm" id="copyTmdlBtn">Copy Full TMDL</button>
+      </div>
+      <div class="howto-box">
+        <strong>How to load this file into Power BI (30 seconds):</strong>
+        <ol>
+          <li>Open your semantic model in <strong>Power BI Desktop</strong> and click <strong>TMDL View</strong> in the left sidebar.</li>
+          <li>Paste the script below into a new script tab and click <strong>Apply</strong>. Power BI creates the <code>_Measures</code> table with all 11 measures (2 base + 9 migrated), display folders, and format strings.</li>
+          <li>Using Git / PBIP? Drop the <code>table _Measures</code> block straight into <code>definition/tables/_Measures.tmdl</code>.</li>
+        </ol>
+      </div>
+      <details open>
+        <summary>[+] Toggle complete _Measures.tmdl script (all 9 migrated measures + 2 base measures)</summary>
+        <pre class="code-block" id="tmdlSnippet" style="margin-top:10px;">/// Verified Power BI TMDL Measures Table for: enterprise_sales_demo.twb
+/// Complexity: Medium (65 pts) | Active measures: 9 (+2 base) | Unused excluded: 2
+
+createOrReplace
+
+	table _Measures
+		lineageTag: 00000000-0000-0000-0000-000000000001
+
+		/// Base measure: Total Sales from Fact_Orders
+		measure 'Total Sales' = SUM ( 'Fact_Orders'[sales] )
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 00 Base
+
+		/// Base measure: Total Profit from Fact_Orders
+		measure 'Total Profit' = SUM ( 'Fact_Orders'[profit] )
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 00 Base
+
+		/// Tableau: SUM([Profit]) / SUM([Sales])
+		measure 'Profit Ratio' = DIVIDE ( [Total Profit], [Total Sales], 0 )
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: Enterprise Orders
+
+		/// Tableau: [Profit Ratio] &gt;= [Parameters].[Target Margin %]
+		measure 'Meets Target Margin' =
+			```
+			VAR _TargetMargin = SELECTEDVALUE ( 'Param_Target_Margin'[Target Margin %], 0.25 )
+			RETURN
+			    [Profit Ratio] &gt;= _TargetMargin
+			```
+			displayFolder: Enterprise Orders
+
+		/// Tableau: { FIXED [Customer ID] : SUM([Sales]) }
+		measure 'Customer Lifetime Sales' =
+			```
+			CALCULATE (
+			    [Total Sales],
+			    REMOVEFILTERS ( 'Fact_Orders' ),
+			    VALUES ( 'Fact_Orders'[customer_id] )
+			)
+			```
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: Enterprise Orders
+
+		/// Tableau: { INCLUDE [Order ID] : SUM([Sales]) }
+		measure 'Avg Region Order Value' =
+			```
+			AVERAGEX (
+			    VALUES ( 'Fact_Orders'[order_id] ),
+			    [Total Sales]
+			)
+			```
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: Enterprise Orders
+
+		/// Tableau: SUM([Sales]) / SUM({ EXCLUDE [Segment] : SUM([Sales]) })
+		measure 'Pct of Total Excl Segment' =
+			```
+			VAR _SegmentSales = [Total Sales]
+			VAR _AllSegments =
+			    CALCULATE (
+			        [Total Sales],
+			        REMOVEFILTERS ( 'Fact_Orders'[segment] )
+			    )
+			RETURN
+			    DIVIDE ( _SegmentSales, _AllSegments, 0 )
+			```
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: Enterprise Orders
+
+		/// Tableau: WINDOW_SUM(SUM([Sales]), -2, 0)
+		measure 'Rolling 3M Sales' =
+			```
+			CALCULATE (
+			    [Total Sales],
+			    WINDOW (
+			        -2, REL,
+			        0, REL,
+			        ALLSELECTED ( 'Dim_Date'[YearMonth], 'Dim_Date'[YearMonthSort] ),
+			        ORDERBY ( 'Dim_Date'[YearMonthSort], ASC )
+			    )
+			)
+			```
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: Enterprise Orders
+
+		/// Tableau: RUNNING_SUM(SUM([Sales]))
+		measure 'Cumulative Revenue' =
+			```
+			CALCULATE (
+			    [Total Sales],
+			    WINDOW (
+			        1, ABS,
+			        0, REL,
+			        ALLSELECTED ( 'Dim_Date'[YearMonth], 'Dim_Date'[YearMonthSort] ),
+			        ORDERBY ( 'Dim_Date'[YearMonthSort], ASC )
+			    )
+			)
+			```
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: Enterprise Orders
+
+		/// Tableau: INDEX() &lt;= [Parameters].[Top N Customers] (apply visual filter = 1)
+		measure 'Top N Customer Flag' =
+			```
+			VAR _TopN = SELECTEDVALUE ( 'Param_Top_N_Customers'[Top N Customers], 10 )
+			VAR _Rank =
+			    RANKX (
+			        ALLSELECTED ( 'Dim_Customer'[customer_id] ),
+			        [Customer Lifetime Sales],
+			        ,
+			        DESC,
+			        Dense
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( [Customer Lifetime Sales] ) &amp;&amp; _Rank &lt;= _TopN, 1, 0 )
+			```
+			formatString: 0
+			displayFolder: Enterprise Orders
+
+		/// Tableau: SUM([Target Sales]) - SUM([Actual Sales])
+		measure 'Target Variance' = SUM ( 'Fact_Regional_Targets'[target_sales] ) - SUM ( 'Fact_Regional_Targets'[actual_sales] )
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: Regional Targets
+
+		column Value
+			isHidden
+			lineageTag: 00000000-0000-0000-0000-000000000002
+			summarizeBy: none
+			isNameInferred
+			sourceColumn: [Value]
+
+		partition _Measures = calculated
+			mode: import
+			source = { BLANK() }
+</pre>
+      </details>
+    </section>
+
+    <!-- 6. Dead-Weight Cleanup & QA Checklist -->
+    <section class="card">
+      <h2 class="sec-title">5. Dead-Weight Cleanup &amp; Visual QA Checklist</h2>
+      <p class="muted" style="margin:0 0 8px; font-size:0.85rem;">
+        <strong>2 unused / orphan fields excluded</strong> (never referenced by any worksheet, filter, action, or active calc):
+      </p>
+      <div class="chip-list" style="margin-bottom:16px;">
+        <span class="chip">Legacy Discount Test (Unused)</span>
+        <span class="chip">Draft Regional LOD (Unused)</span>
+      </div>
+      <p class="muted" style="margin:0; font-size:0.85rem;"><strong>Pre-signoff QA checks:</strong></p>
+      <ul class="qa-list">
+        <li><strong>Mark <code>Dim_Date</code> as Date Table:</strong> Set <code>YearMonth</code> to sort by <code>YearMonthSort</code> so <code>WINDOW()</code> frames align cleanly.</li>
+        <li><strong>Confirm 3M rolling behavior on sparse months:</strong> <code>WINDOW(-2, REL, 0, REL)</code> matches Tableau&rsquo;s 3-row visual window; if business users expect strict 3-calendar-month rolling across missing months, swap to <code>DATESINPERIOD</code>.</li>
+        <li><strong>Top Customers Leaderboard filter:</strong> Place <code>Top N Customer Flag</code> in Visual Filters set to <code>is 1</code> and bind the slicer to <code>Param_Top_N_Customers</code>.</li>
+        <li><strong>Row-count parity check:</strong> Reconcile <code>Fact_Orders</code> closed-order totals against Tableau&rsquo;s <code>Executive KPI Overview</code> before publishing.</li>
+      </ul>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="card cta-card">
+      <div>
+        <h2 class="cta-title">Want This Blueprint for Your Workbook in 48 Hours?</h2>
+        <p class="cta-copy" id="bottomCtaCopy">
+          We turn your audit into verified DAX measures, a Star Schema spec, a ready-to-import TMDL file, and a QA checklist in 48 hours. Fixed pricing is scoped by workbook complexity (Medium or High), and we offer a free 1-workbook pilot for agencies. Run your file in the <a href="./index.html" style="color:var(--gold);">Auditor</a> and send only the redacted <strong>Blueprint JSON</strong> for pricing. No <code>.twbx</code> or underlying data needed.
+        </p>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <a class="btn btn-primary" id="bottomRequestBtn" href="#">Contact for Pricing (or Free Agency Pilot) &rarr;</a>
+        <a class="btn" href="./index.html?demo=1">Open Demo in Auditor</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>Your workbook never leaves this device &mdash; all analysis runs locally in your browser.</div>
+      <div>Built for confidential &amp; NDA client workbooks.</div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Configuration
+      const CONTACT_EMAIL = "mf.dev.house@gmail.com";
+      // Set true to display explicit €149 / €290 / €390 prices; false for "contact for pricing"
+      const SHOW_EXPLICIT_PRICING = false;
+
+      if (SHOW_EXPLICIT_PRICING) {
+        document.getElementById("sampleTag").textContent = "Sample 48h Deliverable · Demo Workbook · Medium Tier (€149)";
+        document.getElementById("topRequestBtn").textContent = "Request Blueprint (From €149 / Free Pilot) →";
+        document.getElementById("verdictTierNote").innerHTML =
+          'This is the finished Blueprint for the <a href="./index.html?demo=1" style="color:var(--gold);">built-in Demo Workbook</a> in the Auditor (65 pts, Medium &mdash; &euro;149 tier). Every Custom SQL query, LOD, table calculation, and parameter below is translated into verified DAX and paste-ready TMDL.';
+        document.getElementById("bottomCtaCopy").innerHTML =
+          'We turn your audit into verified DAX measures, a Star Schema spec, a ready-to-import TMDL file, and a QA checklist in 48 hours. Pricing scales by complexity: <strong>&euro;149 (Medium, like this 65-pt demo)</strong>, <strong>&euro;290 (High, 80&ndash;149 pts)</strong>, or <strong>&euro;390 (Very High / 60+ active calcs)</strong>, plus a free 1-workbook agency pilot. Run your file in the <a href="./index.html" style="color:var(--gold);">Auditor</a> and send only the redacted <strong>Blueprint JSON</strong>. No <code>.twbx</code> or underlying data needed.';
+        document.getElementById("bottomRequestBtn").textContent = "Request 48h Blueprint (From €149 / Free Pilot) →";
+      }
+
+      const subject = encodeURIComponent(
+        SHOW_EXPLICIT_PRICING
+          ? "48h Power BI Migration Blueprint Request (From €149 / €290–€390 / Agency Pilot)"
+          : "48h Power BI Migration Blueprint — Pricing / Agency Pilot Inquiry"
+      );
+      const body = encodeURIComponent(
+        (SHOW_EXPLICIT_PRICING
+          ? [
+              "Hi,",
+              "",
+              "I viewed the Sample Migration Blueprint (Enterprise Sales Demo — Medium / €149 tier) and would like to request a 48h Power BI Migration Blueprint (verified DAX + ready-to-import TMDL) or Free 1-Workbook Agency Pilot.",
+              "",
+              "Tiered pricing: €149 (Medium, 30–79 pts) / €290 (High, <60 active calcs) / €390 (High, 60+ active calcs) — or Free 1-Workbook Agency Pilot.",
+              "",
+              "I will attach the redacted Blueprint JSON exported from the auditor (no .twbx or company data).",
+              "",
+              "Thanks!"
+            ]
+          : [
+              "Hi,",
+              "",
+              "I viewed the Sample Migration Blueprint (Enterprise Sales Demo) and would like pricing for a 48h Power BI Migration Blueprint (verified DAX + ready-to-import TMDL) or to request a Free 1-Workbook Agency Pilot.",
+              "",
+              "I will attach the redacted Blueprint JSON exported from the auditor (no .twbx or company data).",
+              "",
+              "Thanks!"
+            ]
+        ).join("\n")
+      );
+      const mailtoHref = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+
+      document.getElementById("topRequestBtn").href = mailtoHref;
+      document.getElementById("bottomRequestBtn").href = mailtoHref;
+
+      const copyBtn = document.getElementById("copyTmdlBtn");
+      const snippet = document.getElementById("tmdlSnippet");
+      copyBtn.addEventListener("click", () => {
+        navigator.clipboard.writeText(snippet.textContent).then(() => {
+          const orig = copyBtn.textContent;
+          copyBtn.textContent = "COPIED!";
+          setTimeout(() => (copyBtn.textContent = orig), 1200);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "twb-pbi-auditor",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./v0-tool"
+  }
+}

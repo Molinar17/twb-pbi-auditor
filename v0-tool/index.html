@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none';" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230c0e11' stroke='%23f59e0b' stroke-width='3'/><path d='M7 23V15h4v8H7zm7 0V11h4v12h-4zm7 0V7h4v16h-4z' fill='%23f59e0b'/></svg>" />
+  <title>TWB // PBI Migration Auditor — 100% Client-Side</title>
+  <style>
+    :root {
+      --bg: #0c0e11;
+      --surface: #13161c;
+      --surface-elev: #191d25;
+      --border: #2a303c;
+      --border-ink: #3a4252;
+      --shadow-hard: 4px 4px 0 #000000;
+      --shadow-sm: 2px 2px 0 #000000;
+
+      --text: #eef1f6;
+      --text-muted: #98a2b3;
+      --text-subtle: #667085;
+
+      --gold: #f59e0b;
+      --gold-dim: rgba(245, 158, 11, 0.14);
+      --gold-ink: #0c0e11;
+
+      --green: #4ade80;
+      --green-bg: rgba(74, 222, 128, 0.12);
+      --green-border: rgba(74, 222, 128, 0.38);
+
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.14);
+      --rose-border: rgba(251, 113, 133, 0.42);
+
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.12);
+      --sky-border: rgba(56, 189, 248, 0.38);
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    /* Header — Quant Terminal x Swiss Zine */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border);
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+    .brand h1 .accent {
+      color: var(--gold);
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .privacy-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 2px solid var(--green-border);
+      box-shadow: var(--shadow-sm);
+    }
+    .privacy-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--green);
+    }
+
+    /* Tactile Terminal Cards */
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-hard);
+      padding: 18px 20px;
+    }
+
+    .upload-grid {
+      margin-bottom: 22px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px 20px;
+      border: 2px dashed var(--border-ink);
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--gold);
+      background: var(--gold-dim);
+    }
+    .dropzone-title {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--text);
+    }
+    .dropzone-title code {
+      color: var(--gold);
+    }
+    .dropzone-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .dropzone input[type="file"] { display: none; }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-label input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    /* Buttons (Swiss Zine hard press) */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 2px solid var(--border-ink);
+      background: var(--surface-elev);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .btn:hover {
+      border-color: var(--gold);
+      transform: translate(-1px, -1px);
+    }
+    .btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: none;
+    }
+    .btn-primary {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--gold-ink);
+    }
+    .btn-primary:hover {
+      background: #fbbf24;
+      border-color: #fbbf24;
+    }
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 0.72rem;
+    }
+
+    /* Error alert */
+    .alert-error {
+      display: none;
+      padding: 12px 16px;
+      background: var(--rose-bg);
+      color: var(--rose);
+      border: 2px solid var(--rose-border);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+    }
+
+    #results { display: none; }
+
+    /* Block 1: Hero Verdict with Live Complexity Ring (G + E + I) */
+    .verdict-card {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 22px;
+      align-items: center;
+      border-left: 5px solid var(--gold);
+      margin-bottom: 18px;
+    }
+    @media (max-width: 860px) {
+      .verdict-card { grid-template-columns: 1fr; }
+    }
+
+    .ring-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .complexity-ring {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: conic-gradient(var(--gold) 0deg 180deg, #232834 180deg 360deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #000000;
+      box-shadow: var(--shadow-sm);
+    }
+    .complexity-ring-inner {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+    }
+    .ring-score {
+      font-family: var(--mono);
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .ring-unit {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--text-subtle);
+      letter-spacing: 0.08em;
+    }
+
+    .verdict-meta {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .verdict-headline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .verdict-stamp {
+      display: inline-block;
+      padding: 4px 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 2px solid #000;
+      box-shadow: var(--shadow-sm);
+    }
+    .band-low { background: var(--green); color: #052e16; }
+    .band-medium { background: var(--gold); color: #0c0e11; }
+    .band-high { background: var(--rose); color: #1c050a; }
+    .band-very-high { background: #e11d48; color: #fff1f2; }
+
+    .verdict-effort {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .verdict-saving {
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--green);
+    }
+    .verdict-disclaimer {
+      margin-top: 4px;
+      font-size: 0.76rem;
+      color: var(--text-subtle);
+    }
+
+    /* Driver Stacked Bar inside Verdict */
+    .driver-bar-wrap {
+      margin-top: 12px;
+    }
+    .driver-bar {
+      height: 8px;
+      background: #1f2430;
+      border: 1px solid var(--border);
+      display: flex;
+      overflow: hidden;
+    }
+    .driver-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+    .driver-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 8px;
+      height: 8px;
+      display: inline-block;
+    }
+
+    /* Full Migration Blueprint CTA Card */
+    .blueprint-cta {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 18px;
+      border-color: var(--gold);
+      background: linear-gradient(135deg, var(--surface) 0%, #1a160c 100%);
+    }
+    .blueprint-cta.tier-low {
+      border-color: var(--green-border);
+      background: linear-gradient(135deg, var(--surface) 0%, #0e1a14 100%);
+    }
+    .blueprint-cta-title {
+      margin: 0 0 5px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+    }
+    .blueprint-cta.tier-low .blueprint-cta-title {
+      color: var(--green);
+    }
+    .blueprint-cta-copy {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .blueprint-cta-copy strong {
+      color: var(--text);
+    }
+
+    /* Block 2: Quant Terminal KPI Grid (1px hairline matrix + outer 2px border) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-hard);
+      margin-bottom: 22px;
+    }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi-card {
+      background: var(--surface);
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-subtle);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--text);
+    }
+    .kpi-value.val-gold { color: var(--gold); }
+    .kpi-value.val-rose { color: var(--rose); }
+    .kpi-value.val-green { color: var(--green); }
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Block 3: Terminal Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 10px 15px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: transparent;
+      border: 2px solid transparent;
+      border-bottom: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      margin-bottom: -2px;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--gold);
+      background: var(--surface);
+      border-color: var(--border);
+      border-top-color: var(--gold);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Filters bar */
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .filter-pill {
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--border-ink);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .filter-pill:hover {
+      border-color: var(--gold);
+      color: var(--text);
+    }
+    .filter-pill.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--gold-ink);
+    }
+    .search-input {
+      padding: 7px 12px;
+      border: 2px solid var(--border-ink);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      min-width: 260px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-hard);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      text-align: left;
+    }
+    th {
+      background: var(--bg);
+      color: var(--text-subtle);
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 11px 12px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.calc-row:hover { background: var(--surface-elev); }
+
+    /* Semantic Flags */
+    .flag {
+      display: inline-block;
+      padding: 2px 7px;
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      margin: 0 4px 4px 0;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .flag-lod { background: var(--gold-dim); color: var(--gold); border-color: rgba(245, 158, 11, 0.45); }
+    .flag-tc { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-border); }
+    .flag-rls { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.45); }
+    .flag-param { background: var(--sky-bg); color: var(--sky); border-color: var(--sky-border); }
+    .flag-unused { background: #1e232d; color: #94a3b8; border-color: #334155; }
+    .flag-std { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+
+    .formula-preview {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-width: 450px;
+    }
+    details.formula-details summary {
+      cursor: pointer;
+      color: var(--gold);
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      margin-top: 5px;
+    }
+    pre.code-block {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      background: #080a0d;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .sql-card {
+      margin-top: 16px;
+      border: 2px solid var(--border);
+      border-left: 4px solid var(--gold);
+      background: var(--surface);
+      box-shadow: var(--shadow-hard);
+      padding: 14px 16px;
+    }
+    .sql-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+    .section-heading {
+      margin: 0 0 10px;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold);
+    }
+    .muted { color: var(--text-muted); }
+    .empty-state {
+      padding: 28px;
+      text-align: center;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
+
+    .footer {
+      margin-top: 34px;
+      padding-top: 16px;
+      border-top: 2px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-subtle);
+    }
+    .footer code {
+      color: var(--green);
+      background: var(--surface);
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+    }
+
+    /* Executive Print / PDF mode (flips to crisp light paper) */
+    @media print {
+      body { background: #ffffff !important; color: #111111 !important; }
+      .container { max-width: none; padding: 0; }
+      .upload-grid, .btn-group, .blueprint-cta, .tabs, .filters-bar, .footer, details.formula-details summary {
+        display: none !important;
+      }
+      .card, .kpi-grid, .kpi-card, .table-wrap, .sql-card {
+        background: #ffffff !important;
+        color: #111111 !important;
+        border-color: #111111 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      th { background: #f1f5f9 !important; color: #111111 !important; }
+      .formula-preview, .muted, .kpi-value, .verdict-effort, .verdict-meta { color: #111111 !important; }
+      .complexity-ring-inner { background: #ffffff !important; }
+      .ring-score { color: #111111 !important; }
+      .tab-panel { display: block !important; margin-top: 20px; }
+      .tab-panel::before {
+        content: attr(data-print-title);
+        display: block;
+        font-family: var(--mono);
+        font-size: 0.95rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        border-bottom: 2px solid #111111;
+        padding-bottom: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <h1>TWB <span class="accent">//</span> PBI MIGRATION AUDITOR</h1>
+        <p>Drop a Tableau workbook to estimate Power BI migration effort, flag hard-to-rewrite formulas, and cut unused fields.</p>
+      </div>
+      <div class="privacy-stamp" title="Browser CSP enforces connect-src 'none'. Zero bytes can leave your machine.">
+        <span class="privacy-dot"></span>
+        100% LOCAL &bull; ZERO UPLOADS
+      </div>
+    </header>
+
+    <div id="errorBox" class="alert-error" role="alert"></div>
+
+    <!-- Upload & Controls -->
+    <section class="upload-grid">
+      <div class="card">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <input type="file" id="fileInput" accept=".twb,.twbx" />
+          <p class="dropzone-title">DROP <code>.TWB</code> OR <code>.TWBX</code> WORKBOOK HERE, OR CLICK TO BROWSE</p>
+          <p class="dropzone-sub">Works with large <code>.twbx</code> files &mdash; reads only workbook layout &amp; formulas, never your underlying data extracts.</p>
+        </label>
+        <div class="toolbar-row">
+          <label class="toggle-label">
+            <input type="checkbox" id="redactToggle" checked />
+            Redact server, database, and file paths (recommended for NDA / client sharing)
+          </label>
+          <div class="btn-group">
+            <a class="btn" href="./sample-blueprint.html">View Sample Blueprint &rarr;</a>
+            <button type="button" class="btn" id="demoBtn">Load Demo Workbook</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Audit Results -->
+    <main id="results">
+      <!-- Block 1: Hero Verdict + Complexity Ring -->
+      <section class="card verdict-card">
+        <div class="ring-wrap">
+          <div class="complexity-ring" id="complexityRing">
+            <div class="complexity-ring-inner">
+              <span class="ring-score" id="ringScore">0</span>
+              <span class="ring-unit">PTS</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="verdict-meta" id="verdictMeta"></div>
+          <div class="verdict-headline">
+            <span class="verdict-stamp" id="verdictBadge">MEDIUM</span>
+            <span class="verdict-effort" id="verdictEffort"></span>
+          </div>
+          <div class="verdict-saving" id="verdictSaving"></div>
+          <div class="verdict-disclaimer" id="verdictDisclaimer"></div>
+          <div class="driver-bar-wrap">
+            <div class="driver-bar" id="driverBar"></div>
+            <div class="driver-legend" id="driverLegend"></div>
+          </div>
+        </div>
+
+        <div class="btn-group" style="flex-direction:column; align-items:stretch;">
+          <button type="button" class="btn btn-primary" id="exportCsvBtn">Export Calcs CSV &rarr;</button>
+          <button type="button" class="btn" id="exportJsonBtn">Blueprint JSON</button>
+          <button type="button" class="btn" id="printPdfBtn">Print / Save PDF</button>
+          <button type="button" class="btn" id="copySummaryBtn">Copy Summary</button>
+        </div>
+      </section>
+
+      <!-- Full Migration Blueprint CTA (zero-NDA workflow, complexity-tiered) -->
+      <section class="card blueprint-cta" id="blueprintCta">
+        <div>
+          <h2 class="blueprint-cta-title" id="blueprintCtaTitle">48h Migration Blueprint</h2>
+          <p class="blueprint-cta-copy" id="blueprintCtaCopy">
+            Get verified DAX measures, a Star Schema layout, a ready-to-import TMDL file, and a QA checklist in 48 hours. Export the redacted <strong>Blueprint JSON</strong> above and email it over. No <code>.twbx</code> or underlying data needed.
+          </p>
+        </div>
+        <div class="btn-group">
+          <a class="btn" href="./sample-blueprint.html">View Sample Blueprint</a>
+          <a class="btn btn-primary" id="requestBlueprintBtn" href="#">Request 48h Blueprint &rarr;</a>
+        </div>
+      </section>
+
+      <!-- Block 2: Quant Terminal KPI Matrix -->
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <!-- Block 3: Tabbed Detail Workspace -->
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="calcs">Calculated Fields</button>
+        <button type="button" class="tab-btn" data-tab="complexity">Complexity Breakdown</button>
+        <button type="button" class="tab-btn" data-tab="datasources">Data Sources &amp; SQL</button>
+        <button type="button" class="tab-btn" data-tab="visuals">Dashboards &amp; Sheets</button>
+      </nav>
+
+      <!-- Tab 1: Calculated Fields -->
+      <section class="tab-panel active" id="tab-calcs" data-print-title="Calculated Fields Inventory">
+        <div class="filters-bar">
+          <div class="pill-group" id="calcFilterPills">
+            <button type="button" class="filter-pill active" data-filter="all">All</button>
+            <button type="button" class="filter-pill" data-filter="lod">LOD</button>
+            <button type="button" class="filter-pill" data-filter="table">Table Calc</button>
+            <button type="button" class="filter-pill" data-filter="param">Uses Param</button>
+            <button type="button" class="filter-pill" data-filter="unused">Unused / Orphan</button>
+            <button type="button" class="filter-pill" data-filter="std">Standard</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <label class="toggle-label">
+              <input type="checkbox" id="readableToggle" checked />
+              Resolve calc IDs
+            </label>
+            <input type="search" id="calcSearch" class="search-input" placeholder="Filter caption, formula, datasource..." />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Caption</th>
+                <th>Datasource</th>
+                <th>Flags</th>
+                <th>Sheets</th>
+                <th>Formula</th>
+              </tr>
+            </thead>
+            <tbody id="calcsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 2: Complexity Breakdown -->
+      <section class="tab-panel" id="tab-complexity" data-print-title="Complexity Score Breakdown">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Migration Factor</th>
+                <th>Qty</th>
+                <th>Weight</th>
+                <th>Points</th>
+                <th>Why It Matters for Power BI</th>
+              </tr>
+            </thead>
+            <tbody id="complexityTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 3: Data Sources & SQL -->
+      <section class="tab-panel" id="tab-datasources" data-print-title="Data Sources & Custom SQL">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Datasource</th>
+                <th>Connection Type</th>
+                <th>Server / File / Dir</th>
+                <th>Database</th>
+                <th>Custom SQL</th>
+                <th>Calcs</th>
+              </tr>
+            </thead>
+            <tbody id="datasourcesTableBody"></tbody>
+          </table>
+        </div>
+        <div id="customSqlContainer"></div>
+      </section>
+
+      <!-- Tab 4: Dashboards & Worksheets -->
+      <section class="tab-panel" id="tab-visuals" data-print-title="Dashboards & Worksheets">
+        <h3 class="section-heading">Dashboards</h3>
+        <div class="table-wrap" style="margin-bottom:20px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Dashboard Name</th>
+                <th>Worksheets</th>
+                <th>Canvas Size</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardsTableBody"></tbody>
+          </table>
+        </div>
+        <h3 class="section-heading">Worksheets</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Worksheet Name</th>
+                <th>Datasources</th>
+                <th>Filters</th>
+                <th>Calculated Fields Used</th>
+              </tr>
+            </thead>
+            <tbody id="worksheetsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>Your workbook never leaves this device &mdash; all analysis runs locally in your browser.</div>
+      <div>Built for confidential &amp; NDA client workbooks.</div>
+    </footer>
+  </div>
+
+  <script src="./twb-engine.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      // Configuration
+      const CONTACT_EMAIL = "mf.dev.house@gmail.com";
+      // Set true to display explicit €149 / €290 / €390 prices; false for "contact for pricing"
+      const SHOW_EXPLICIT_PRICING = false;
+
+      const Engine = window.TwbAuditorEngine;
+      let currentReport = null;
+      let lastFileBytes = null;
+      let lastFileName = null;
+      let activeCalcFilter = "all";
+
+      const el = {
+        dropzone: document.getElementById("dropzone"),
+        fileInput: document.getElementById("fileInput"),
+        redactToggle: document.getElementById("redactToggle"),
+        demoBtn: document.getElementById("demoBtn"),
+        errorBox: document.getElementById("errorBox"),
+        results: document.getElementById("results"),
+        complexityRing: document.getElementById("complexityRing"),
+        ringScore: document.getElementById("ringScore"),
+        verdictMeta: document.getElementById("verdictMeta"),
+        verdictBadge: document.getElementById("verdictBadge"),
+        verdictEffort: document.getElementById("verdictEffort"),
+        verdictSaving: document.getElementById("verdictSaving"),
+        verdictDisclaimer: document.getElementById("verdictDisclaimer"),
+        driverBar: document.getElementById("driverBar"),
+        driverLegend: document.getElementById("driverLegend"),
+        kpiGrid: document.getElementById("kpiGrid"),
+        calcsTableBody: document.getElementById("calcsTableBody"),
+        complexityTableBody: document.getElementById("complexityTableBody"),
+        datasourcesTableBody: document.getElementById("datasourcesTableBody"),
+        customSqlContainer: document.getElementById("customSqlContainer"),
+        dashboardsTableBody: document.getElementById("dashboardsTableBody"),
+        worksheetsTableBody: document.getElementById("worksheetsTableBody"),
+        calcSearch: document.getElementById("calcSearch"),
+        readableToggle: document.getElementById("readableToggle"),
+        exportCsvBtn: document.getElementById("exportCsvBtn"),
+        exportJsonBtn: document.getElementById("exportJsonBtn"),
+        printPdfBtn: document.getElementById("printPdfBtn"),
+        copySummaryBtn: document.getElementById("copySummaryBtn"),
+        blueprintCta: document.getElementById("blueprintCta"),
+        blueprintCtaTitle: document.getElementById("blueprintCtaTitle"),
+        blueprintCtaCopy: document.getElementById("blueprintCtaCopy"),
+        requestBlueprintBtn: document.getElementById("requestBlueprintBtn"),
+      };
+
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function showError(msg) {
+        el.errorBox.textContent = msg;
+        el.errorBox.style.display = "block";
+      }
+
+      function clearError() {
+        el.errorBox.style.display = "none";
+      }
+
+      async function runAudit(uint8, fileName) {
+        clearError();
+        try {
+          lastFileBytes = uint8;
+          lastFileName = fileName;
+          currentReport = await Engine.auditFileBytes(uint8, {
+            fileName,
+            redact: el.redactToggle.checked,
+          });
+          renderReport(currentReport);
+        } catch (err) {
+          showError("PARSE ERROR: " + (err && err.message ? err.message : String(err)));
+        }
+      }
+
+      function renderDriverBar(comp) {
+        const total = comp.score || 1;
+        const map = {};
+        for (const b of comp.breakdown) map[b.factor] = b.points;
+
+        const segments = [
+          { label: "Table Calcs", pts: map.active_table_calcs || 0, color: "#fb7185" },
+          { label: "LODs", pts: (map.active_lod_calcs || 0) + (map.nested_lod_calcs || 0), color: "#f59e0b" },
+          {
+            label: "Data, SQL & Blend",
+            pts:
+              (map.data_sources || 0) +
+              (map.custom_sql_queries || 0) +
+              (map.blended_worksheets || 0) +
+              (map.rls_user_calcs || 0),
+            color: "#a78bfa",
+          },
+          { label: "Visuals", pts: (map.on_dashboard_worksheets || 0) + (map.dashboards || 0), color: "#38bdf8" },
+          { label: "Std Calcs & Params", pts: (map.standard_active_calcs || 0) + (map.parameters || 0), color: "#4ade80" },
+        ].filter((s) => s.pts > 0);
+
+        el.driverBar.innerHTML = segments
+          .map((s) => `<div style="width:${((s.pts / total) * 100).toFixed(1)}%; background:${s.color};" title="${esc(s.label)}: ${s.pts} pts"></div>`)
+          .join("");
+
+        el.driverLegend.innerHTML = segments
+          .map((s) => `<span class="driver-legend-item"><span class="swatch" style="background:${s.color};"></span>${esc(s.label)} ${s.pts}p</span>`)
+          .join("");
+      }
+
+      function getBlueprintPricingTier(score, activeCalcs) {
+        if (score < 30) {
+          return {
+            key: "low",
+            tierLabel: "Low (<30 pts) — Free 1-Workbook Agency Pilot",
+            title: "Low Complexity (<30 pts) — No Paid Blueprint Needed",
+            copyHtml:
+              "Low complexity &mdash; you probably don&rsquo;t need a paid Blueprint; your team can rebuild this directly from the free CSV export above. Have a messier workbook? Drop it here or request a free 1-workbook agency pilot.",
+            buttonText: "Request Free Agency Pilot",
+            mailSubjectPrefix: "Free 1-Workbook Agency Pilot Request",
+            mailIntro:
+              "I'd like to request a Free 1-Workbook Agency Pilot (verified DAX + ready-to-import TMDL) for an upcoming Tableau to Power BI migration.",
+          };
+        }
+        if (score < 80) {
+          return {
+            key: "medium",
+            tierLabel: SHOW_EXPLICIT_PRICING
+              ? "Medium (30–79 pts) — €149 (or Free 1-Workbook Agency Pilot)"
+              : "Medium (30–79 pts) — Pricing Inquiry / Free 1-Workbook Agency Pilot",
+            title: SHOW_EXPLICIT_PRICING
+              ? "48h Senior-Verified Blueprint — €149 (Medium · 30–79 pts)"
+              : "48h Migration Blueprint (Medium · 30–79 pts)",
+            copyHtml: SHOW_EXPLICIT_PRICING
+              ? "Get verified DAX measures, a Star Schema layout, a ready-to-import TMDL file, and a QA checklist in 48 hours. Export the redacted <strong>Blueprint JSON</strong> above and email it over. No <code>.twbx</code> or underlying data needed."
+              : "Get verified DAX measures, a Star Schema layout, a ready-to-import TMDL file, and a QA checklist in 48 hours. Export the redacted <strong>Blueprint JSON</strong> above and contact us for pricing (or a free 1-workbook agency pilot). No <code>.twbx</code> or underlying data needed.",
+            buttonText: SHOW_EXPLICIT_PRICING
+              ? "Request 48h Senior-Verified Blueprint — €149 (or Free 1-Workbook Agency Pilot)"
+              : "Contact for Pricing (or Free 1-Workbook Agency Pilot)",
+            mailSubjectPrefix: SHOW_EXPLICIT_PRICING
+              ? "48h Senior-Verified Blueprint Request (€149 / Agency Pilot)"
+              : "48h Blueprint Pricing Inquiry (Medium)",
+            mailIntro: SHOW_EXPLICIT_PRICING
+              ? "I'd like to request a 48h Senior-Verified Power BI Migration Blueprint (verified DAX + ready-to-import TMDL) for the workbook below."
+              : "I'd like pricing for a 48h Power BI Migration Blueprint (verified DAX + ready-to-import TMDL) — or a Free 1-Workbook Agency Pilot — for the workbook below.",
+          };
+        }
+        if (score < 150 && activeCalcs < 60) {
+          return {
+            key: "high-std",
+            tierLabel: SHOW_EXPLICIT_PRICING
+              ? "High (80–149 pts, <60 active calcs) — €290 (or Free 1-Workbook Agency Pilot)"
+              : "High (80–149 pts, <60 active calcs) — Pricing Inquiry / Free 1-Workbook Agency Pilot",
+            title: SHOW_EXPLICIT_PRICING
+              ? "48h Senior-Verified Complex Blueprint — €290 (High · 80–149 pts)"
+              : "48h Complex Migration Blueprint (High · 80–149 pts)",
+            copyHtml: SHOW_EXPLICIT_PRICING
+              ? "We review every LOD, table calculation, and parameter by hand and deliver verified DAX, a Star Schema spec, and a ready-to-import TMDL file in 48 hours. Export the redacted <strong>Blueprint JSON</strong> above and email it over. No <code>.twbx</code> or underlying data needed."
+              : "We review every LOD, table calculation, and parameter by hand and deliver verified DAX, a Star Schema spec, and a ready-to-import TMDL file in 48 hours. Export the redacted <strong>Blueprint JSON</strong> above and contact us for pricing (or a free 1-workbook agency pilot). No <code>.twbx</code> or underlying data needed.",
+            buttonText: SHOW_EXPLICIT_PRICING
+              ? "Request 48h Senior-Verified Complex Blueprint — €290 (or Free 1-Workbook Agency Pilot)"
+              : "Contact for Pricing (or Free 1-Workbook Agency Pilot)",
+            mailSubjectPrefix: SHOW_EXPLICIT_PRICING
+              ? "48h Senior-Verified Complex Blueprint Request (€290 / Agency Pilot)"
+              : "48h Complex Blueprint Pricing Inquiry (High · <60 Active Calcs)",
+            mailIntro: SHOW_EXPLICIT_PRICING
+              ? "I'd like to request a 48h Senior-Verified Complex Power BI Migration Blueprint (verified DAX + ready-to-import TMDL) for the workbook below."
+              : "I'd like pricing for a 48h Complex Power BI Migration Blueprint (verified DAX + ready-to-import TMDL) — or a Free 1-Workbook Agency Pilot — for the workbook below.",
+          };
+        }
+        const topScopeTag = score >= 150 ? "Very High · 150+ pts" : "High · 60+ Active Calcs";
+        return {
+          key: "high-xl",
+          tierLabel: SHOW_EXPLICIT_PRICING
+            ? `${topScopeTag} — €390 (or Free 1-Workbook Agency Pilot)`
+            : `${topScopeTag} — Pricing Inquiry / Free 1-Workbook Agency Pilot`,
+          title: SHOW_EXPLICIT_PRICING
+            ? `48h Senior-Verified Complex Blueprint — €390 (${topScopeTag})`
+            : `48h Complex Migration Blueprint (${topScopeTag})`,
+          copyHtml: SHOW_EXPLICIT_PRICING
+            ? "For large workbooks with deep LODs, table calculations, or 60+ active measures, we check every formula and dependency by hand and deliver verified DAX, a Star Schema spec, and a ready-to-import TMDL file in 48 hours. Export the redacted <strong>Blueprint JSON</strong> above and email it over. No <code>.twbx</code> or underlying data needed."
+            : "For large workbooks with deep LODs, table calculations, or 60+ active measures, we check every formula and dependency by hand and deliver verified DAX, a Star Schema spec, and a ready-to-import TMDL file in 48 hours. Export the redacted <strong>Blueprint JSON</strong> above and contact us for pricing (or a free 1-workbook agency pilot). No <code>.twbx</code> or underlying data needed.",
+          buttonText: SHOW_EXPLICIT_PRICING
+            ? "Request 48h Senior-Verified Complex Blueprint — €390 (or Free 1-Workbook Agency Pilot)"
+            : "Contact for Pricing (or Free 1-Workbook Agency Pilot)",
+          mailSubjectPrefix: SHOW_EXPLICIT_PRICING
+            ? "48h Senior-Verified Complex Blueprint Request (€390 / Agency Pilot)"
+            : `48h Complex Blueprint Pricing Inquiry (${topScopeTag})`,
+          mailIntro: SHOW_EXPLICIT_PRICING
+            ? "I'd like to request a 48h Senior-Verified Complex Power BI Migration Blueprint (verified DAX + ready-to-import TMDL) for the workbook below."
+            : "I'd like pricing for a 48h Complex Power BI Migration Blueprint (verified DAX + ready-to-import TMDL) — or a Free 1-Workbook Agency Pilot — for the workbook below.",
+        };
+      }
+
+      function renderReport(report) {
+        el.results.style.display = "block";
+        const meta = report.metadata;
+        const counts = meta.counts;
+        const comp = report.complexity;
+
+        // Live Complexity Ring (scales 0..160 pts across 360deg, capped at 352deg)
+        const deg = Math.min(352, Math.max(14, Math.round((comp.score / 160) * 360)));
+        const ringColor =
+          comp.level === "Low"
+            ? "#4ade80"
+            : comp.level === "Medium"
+            ? "#f59e0b"
+            : comp.level === "High"
+            ? "#fb7185"
+            : "#e11d48";
+        el.complexityRing.style.background = `conic-gradient(${ringColor} 0deg ${deg}deg, #232834 ${deg}deg 360deg)`;
+        el.ringScore.textContent = String(comp.score);
+
+        el.verdictMeta.textContent = `WORKBOOK: ${meta.file_name} [.${meta.source_type}] // BUILD: ${meta.source_build || "unknown"} // XML v${meta.xml_version || "?"}`;
+        el.verdictBadge.textContent = `${comp.level.toUpperCase()} RISK`;
+        el.verdictBadge.className = "verdict-stamp band-" + comp.level.toLowerCase().replace(/\s+/g, "-");
+        el.verdictEffort.textContent = `EST. DEV & QA EFFORT: ${comp.estimated_pbi_effort}`;
+
+        const cleanupItems = [];
+        if (comp.dead_weight_unused_calcs > 0) {
+          cleanupItems.push(`-${comp.dead_weight_unused_calcs} UNUSED / ORPHAN CALC(S)`);
+        }
+        if (comp.off_dashboard_worksheets > 0) {
+          cleanupItems.push(`${comp.off_dashboard_worksheets} OFF-DASHBOARD SHEET(S)`);
+        }
+        el.verdictSaving.textContent = cleanupItems.length
+          ? `CLEANUP SAVING: ${cleanupItems.join(" • ")} EXCLUDED FROM SCORE`
+          : "NO UNUSED CALCULATED FIELDS DETECTED";
+        el.verdictDisclaimer.textContent = comp.effort_disclaimer || "";
+
+        // Update complexity-tiered CTA card & dynamic mailto link
+        const tier = getBlueprintPricingTier(comp.score, counts.active_calculated_fields);
+        el.blueprintCta.classList.toggle("tier-low", tier.key === "low");
+        el.blueprintCtaTitle.textContent = tier.title;
+        el.blueprintCtaCopy.innerHTML = tier.copyHtml;
+        el.requestBlueprintBtn.textContent = tier.buttonText;
+
+        const mailSubject = encodeURIComponent(
+          `${tier.mailSubjectPrefix} — ${meta.file_name} (${comp.score} pts / ${comp.level})`
+        );
+        const mailBody = encodeURIComponent(
+          [
+            "Hi,",
+            "",
+            tier.mailIntro,
+            "",
+            `Matched Tier: ${tier.tierLabel}`,
+            `Workbook: ${meta.file_name}`,
+            `Complexity: ${comp.score} pts (${comp.level} — Est. ${comp.estimated_pbi_effort})`,
+            `Active Calculated Fields: ${counts.active_calculated_fields}`,
+            `LOD Expressions: ${counts.lod_expressions}`,
+            `Table Calculations: ${counts.table_calculations}`,
+            ...(counts.blended_worksheets > 0 ? [`Blended Worksheets: ${counts.blended_worksheets}`] : []),
+            ...(counts.rls_user_calcs > 0 ? [`RLS User-Function Calcs: ${counts.rls_user_calcs}`] : []),
+            `Unused / Orphan Fields: ${counts.unused_calculated_fields}`,
+            "",
+            "I have attached the redacted Blueprint JSON exported from the auditor (no .twbx or company data).",
+            "",
+            "Thanks!"
+          ].join("\n")
+        );
+        el.requestBlueprintBtn.href = `mailto:${CONTACT_EMAIL}?subject=${mailSubject}&body=${mailBody}`;
+
+        renderDriverBar(comp);
+
+        // Quant Terminal KPI Matrix (8 single-concept tiles)
+        const dsSubParts = [`${counts.custom_sql_queries} Custom SQL`];
+        if (counts.blended_worksheets > 0) dsSubParts.push(`${counts.blended_worksheets} blended sheet(s)`);
+        const wsSub =
+          counts.off_dashboard_worksheets > 0
+            ? `${counts.worksheets - counts.off_dashboard_worksheets} on-DB · ${counts.off_dashboard_worksheets} off-DB`
+            : "Individual Tableau views";
+        const kpis = [
+          { label: "Active Calcs", value: counts.active_calculated_fields, sub: `${counts.calculated_fields} total defined`, cls: "" },
+          { label: "LOD Expressions", value: counts.lod_expressions, sub: "FIXED / INCLUDE / EXCLUDE", cls: counts.lod_expressions ? "val-gold" : "" },
+          { label: "Table Calcs", value: counts.table_calculations, sub: counts.rls_user_calcs ? `${counts.rls_user_calcs} RLS calc(s) also found` : "Highest DAX rewrite risk", cls: counts.table_calculations ? "val-rose" : "" },
+          { label: "Dead Weight", value: counts.unused_calculated_fields ? `-${counts.unused_calculated_fields}` : "0", sub: "Unused calcs to drop", cls: counts.unused_calculated_fields ? "val-green" : "" },
+          { label: "Data Sources", value: counts.data_sources, sub: dsSubParts.join(" · "), cls: counts.blended_worksheets ? "val-gold" : "" },
+          { label: "Parameters", value: counts.parameters, sub: "What-If / Field params", cls: "" },
+          { label: "Worksheets", value: counts.worksheets, sub: wsSub, cls: "" },
+          { label: "Dashboards", value: counts.dashboards, sub: "Target PBI report pages", cls: "" },
+        ];
+        el.kpiGrid.innerHTML = kpis
+          .map(
+            (k) => `
+          <div class="kpi-card">
+            <div class="kpi-label">${esc(k.label)}</div>
+            <div class="kpi-value ${k.cls}">${esc(k.value)}</div>
+            <div class="kpi-sub">${esc(k.sub)}</div>
+          </div>`
+          )
+          .join("");
+
+        updateFilterPillCounts(report.calculated_fields);
+        renderCalcsTable();
+        renderComplexityTable(comp);
+        renderDatasources(report.data_sources);
+        renderVisuals(report.dashboards, report.worksheets);
+      }
+
+      function updateFilterPillCounts(calcs) {
+        const counts = {
+          all: calcs.length,
+          lod: calcs.filter((c) => c.is_lod).length,
+          table: calcs.filter((c) => c.is_table_calc).length,
+          param: calcs.filter((c) => c.uses_parameter).length,
+          unused: calcs.filter((c) => c.is_unused).length,
+          std: calcs.filter((c) => !c.is_lod && !c.is_table_calc && !c.is_unused).length,
+        };
+        const labels = {
+          all: "All",
+          lod: "LOD",
+          table: "Table Calc",
+          param: "Uses Param",
+          unused: "Unused / Orphan",
+          std: "Standard",
+        };
+        document.querySelectorAll("#calcFilterPills .filter-pill").forEach((btn) => {
+          const f = btn.getAttribute("data-filter");
+          btn.textContent = `${labels[f]} (${counts[f]})`;
+        });
+      }
+
+      function renderCalcsTable() {
+        if (!currentReport) return;
+        const q = el.calcSearch.value.trim().toLowerCase();
+        const useReadable = el.readableToggle.checked;
+
+        const filtered = currentReport.calculated_fields.filter((c) => {
+          if (activeCalcFilter === "lod" && !c.is_lod) return false;
+          if (activeCalcFilter === "table" && !c.is_table_calc) return false;
+          if (activeCalcFilter === "param" && !c.uses_parameter) return false;
+          if (activeCalcFilter === "unused" && !c.is_unused) return false;
+          if (activeCalcFilter === "std" && (c.is_lod || c.is_table_calc || c.is_unused)) return false;
+
+          if (q) {
+            const hay = `${c.caption} ${c.name} ${c.datasource} ${c.formula_readable} ${c.formula}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          el.calcsTableBody.innerHTML = `<tr><td colspan="5" class="empty-state">NO CALCULATED FIELDS MATCH THIS FILTER.</td></tr>`;
+          return;
+        }
+
+        el.calcsTableBody.innerHTML = filtered
+          .map((c) => {
+            const badges = [];
+            if (c.is_lod) {
+              const depth = c.lod_nesting_depth >= 2 ? ` x${c.lod_nesting_depth}` : "";
+              badges.push(`<span class="flag flag-lod">LOD(${esc(c.lod_types.join("/"))})${depth}</span>`);
+            }
+            if (c.is_table_calc) {
+              badges.push(`<span class="flag flag-tc">TABLE(${esc(c.table_calc_functions.join(", "))})</span>`);
+            }
+            if (c.uses_rls) {
+              badges.push(`<span class="flag flag-rls">RLS(${esc(c.rls_functions.join(", "))})</span>`);
+            }
+            if (c.uses_parameter) {
+              badges.push(`<span class="flag flag-param">PARAM</span>`);
+            }
+            if (c.is_unused) {
+              badges.push(`<span class="flag flag-unused">UNUSED</span>`);
+            }
+            if (badges.length === 0) {
+              badges.push(`<span class="flag flag-std">STD</span>`);
+            }
+
+            const formulaText = useReadable ? (c.formula_readable || c.formula) : c.formula;
+            const shortFormula = formulaText.length > 140 ? formulaText.slice(0, 140) + "..." : formulaText;
+            const wsInfo = c.worksheets.length
+              ? `${c.worksheets.length}`
+              : c.referenced_by_calcs.length
+              ? `0 (via ${c.referenced_by_calcs.length} calc)`
+              : "0";
+
+            return `
+            <tr class="calc-row">
+              <td><strong>${esc(c.caption)}</strong><div class="muted" style="font-size:0.74rem; font-family:var(--mono);">${esc(c.datatype || "")} ${esc(c.role || "")}</div></td>
+              <td>${esc(c.datasource)}</td>
+              <td>${badges.join("")}</td>
+              <td style="font-family:var(--mono);">${esc(wsInfo)}</td>
+              <td>
+                <div class="formula-preview">${esc(shortFormula)}</div>
+                <details class="formula-details">
+                  <summary>[+] Inspect formula &amp; usage</summary>
+                  <pre class="code-block">${esc(formulaText)}</pre>
+                  <div class="muted" style="font-size:0.76rem; margin-top:6px;">
+                    <strong>Worksheets:</strong> ${esc(c.worksheets.join(", ") || "None")}<br/>
+                    <strong>Referenced by calcs:</strong> ${esc(c.referenced_by_calcs.join(", ") || "None")}<br/>
+                    <strong>Parameters:</strong> ${esc(c.parameters_used.join(", ") || "None")}
+                  </div>
+                </details>
+              </td>
+            </tr>`;
+          })
+          .join("");
+      }
+
+      function renderComplexityTable(comp) {
+        const rows = comp.breakdown
+          .map(
+            (b) => `
+          <tr>
+            <td><code style="color:var(--gold); font-family:var(--mono);">${esc(b.factor)}</code></td>
+            <td style="font-family:var(--mono);">${b.count}</td>
+            <td style="font-family:var(--mono);">&times;${esc(b.weight)}</td>
+            <td style="font-family:var(--mono);"><strong>${b.points}</strong></td>
+            <td class="muted">${esc(b.rationale)}</td>
+          </tr>`
+          )
+          .join("");
+
+        el.complexityTableBody.innerHTML =
+          rows +
+          `<tr style="background:var(--bg); font-family:var(--mono); font-weight:800;">
+            <td style="color:var(--gold);">TOTAL</td>
+            <td></td>
+            <td></td>
+            <td style="color:var(--gold);">${comp.score}</td>
+            <td>BAND: ${esc(comp.level.toUpperCase())} &mdash; EST. DEV &amp; QA EFFORT: ${esc(comp.estimated_pbi_effort)}</td>
+          </tr>`;
+      }
+
+      function renderDatasources(dataSources) {
+        const rows = [];
+        const sqlBlocks = [];
+
+        for (const ds of dataSources) {
+          if (ds.connections.length) {
+            for (const cn of ds.connections) {
+              const target = cn.server || cn.filename || cn.directory || "-";
+              rows.push(`
+                <tr>
+                  <td><strong>${esc(ds.caption)}</strong></td>
+                  <td><code style="color:var(--sky); font-family:var(--mono);">${esc(cn.type)}</code></td>
+                  <td><code style="font-family:var(--mono);">${esc(target)}</code></td>
+                  <td><code style="font-family:var(--mono);">${esc(cn.database || "-")}</code></td>
+                  <td style="font-family:var(--mono);">${ds.custom_sql_count}</td>
+                  <td style="font-family:var(--mono);">${ds.calculated_field_count}</td>
+                </tr>`);
+            }
+          } else {
+            rows.push(`
+              <tr>
+                <td><strong>${esc(ds.caption)}</strong></td>
+                <td class="muted">(none)</td>
+                <td>-</td>
+                <td>-</td>
+                <td style="font-family:var(--mono);">${ds.custom_sql_count}</td>
+                <td style="font-family:var(--mono);">${ds.calculated_field_count}</td>
+              </tr>`);
+          }
+
+          for (const q of ds.custom_sql || []) {
+            sqlBlocks.push(q);
+          }
+        }
+
+        el.datasourcesTableBody.innerHTML =
+          rows.join("") || `<tr><td colspan="6" class="empty-state">NO DATA SOURCES FOUND.</td></tr>`;
+
+        if (sqlBlocks.length === 0) {
+          el.customSqlContainer.innerHTML = "";
+        } else {
+          el.customSqlContainer.innerHTML = sqlBlocks
+            .map(
+              (q, idx) => `
+            <div class="sql-card">
+              <div class="sql-header">
+                <div><span style="color:var(--gold);">CUSTOM SQL //</span> ${esc(q.name)} <span class="muted">(${esc(q.datasource)})</span></div>
+                <button type="button" class="btn btn-sm" data-copy-sql="${idx}">Copy SQL</button>
+              </div>
+              <pre class="code-block">${esc(q.sql)}</pre>
+            </div>`
+            )
+            .join("");
+
+          el.customSqlContainer.querySelectorAll("[data-copy-sql]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const q = sqlBlocks[Number(btn.getAttribute("data-copy-sql"))];
+              navigator.clipboard.writeText(q.sql).then(() => {
+                const orig = btn.textContent;
+                btn.textContent = "COPIED!";
+                setTimeout(() => (btn.textContent = orig), 1200);
+              });
+            });
+          });
+        }
+      }
+
+      function renderVisuals(dashboards, worksheets) {
+        el.dashboardsTableBody.innerHTML =
+          dashboards.length === 0
+            ? `<tr><td colspan="3" class="empty-state">NO DASHBOARDS FOUND.</td></tr>`
+            : dashboards
+                .map((d) => {
+                  const sizeStr =
+                    d.size && (d.size.maxwidth || d.size.maxheight)
+                      ? `${d.size.maxwidth || "?"} x ${d.size.maxheight || "?"}`
+                      : "-";
+                  return `
+                  <tr>
+                    <td><strong>${esc(d.name)}</strong></td>
+                    <td><span style="font-family:var(--mono); color:var(--gold);">${d.worksheets.length}</span> &mdash; <span class="muted">${esc(d.worksheets.join(", ") || "(none)")}</span></td>
+                    <td style="font-family:var(--mono);">${esc(sizeStr)}</td>
+                  </tr>`;
+                })
+                .join("");
+
+        el.worksheetsTableBody.innerHTML =
+          worksheets.length === 0
+            ? `<tr><td colspan="4" class="empty-state">NO WORKSHEETS FOUND.</td></tr>`
+            : worksheets
+                .map((w) => {
+                  const wsFlags = [];
+                  if (w.is_blended) wsFlags.push(`<span class="flag flag-lod" style="margin-left:6px;">BLENDED</span>`);
+                  if (w.on_dashboard === false) wsFlags.push(`<span class="flag flag-unused" style="margin-left:6px;">OFF-DB</span>`);
+                  return `
+                <tr>
+                  <td><strong>${esc(w.name)}</strong>${wsFlags.join("")}</td>
+                  <td>${esc(w.datasources.join(", ") || "-")}</td>
+                  <td style="font-family:var(--mono);">${w.filter_count}</td>
+                  <td class="muted">${esc(w.calc_fields_used.join(", ") || "(none)")}</td>
+                </tr>`;
+                })
+                .join("");
+      }
+
+      function downloadBlob(content, mime, filename) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // Event wiring
+      el.fileInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const buf = await file.arrayBuffer();
+        runAudit(new Uint8Array(buf), file.name);
+      });
+
+      el.dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        el.dropzone.classList.add("dragover");
+      });
+      el.dropzone.addEventListener("dragleave", () => {
+        el.dropzone.classList.remove("dragover");
+      });
+      el.dropzone.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        el.dropzone.classList.remove("dragover");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        const buf = await file.arrayBuffer();
+        runAudit(new Uint8Array(buf), file.name);
+      });
+
+      el.redactToggle.addEventListener("change", () => {
+        if (lastFileBytes && lastFileName) {
+          runAudit(lastFileBytes, lastFileName);
+        }
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("tab-" + btn.getAttribute("data-tab")).classList.add("active");
+        });
+      });
+
+      document.getElementById("calcFilterPills").addEventListener("click", (e) => {
+        const btn = e.target.closest(".filter-pill");
+        if (!btn) return;
+        document.querySelectorAll(".filter-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCalcFilter = btn.getAttribute("data-filter");
+        renderCalcsTable();
+      });
+
+      el.calcSearch.addEventListener("input", renderCalcsTable);
+      el.readableToggle.addEventListener("change", renderCalcsTable);
+
+      el.exportCsvBtn.addEventListener("click", () => {
+        if (!currentReport) return;
+        const base = currentReport.metadata.file_name.replace(/\.(twbx|twb)$/i, "");
+        downloadBlob(Engine.exportCalcsCsv(currentReport), "text/csv;charset=utf-8", `${base}_calcs_audit.csv`);
+      });
+
+      el.exportJsonBtn.addEventListener("click", () => {
+        if (!currentReport) return;
+        const base = currentReport.metadata.file_name.replace(/\.(twbx|twb)$/i, "");
+        downloadBlob(JSON.stringify(currentReport, null, 2), "application/json", `${base}_blueprint.json`);
+      });
+
+      el.printPdfBtn.addEventListener("click", () => {
+        if (!currentReport) return;
+        window.print();
+      });
+
+      el.copySummaryBtn.addEventListener("click", () => {
+        if (!currentReport) return;
+        const m = currentReport.metadata;
+        const c = m.counts;
+        const comp = currentReport.complexity;
+        const summary = [
+          `TWB // PBI Migration Audit: ${m.file_name}`,
+          `Complexity: ${comp.level.toUpperCase()} (${comp.score} pts) | Est. Dev & QA Effort: ${comp.estimated_pbi_effort}`,
+          `Inventory: ${c.data_sources} DS (${c.custom_sql_queries} Custom SQL, ${c.blended_worksheets} Blended Sheets), ${c.parameters} Params, ${c.active_calculated_fields} Active Calcs (-${c.unused_calculated_fields} Unused), ${c.lod_expressions} LODs, ${c.table_calculations} Table Calcs, ${c.worksheets} Sheets (${c.off_dashboard_worksheets} Off-DB), ${c.dashboards} Dashboards`,
+        ].join("\n");
+        navigator.clipboard.writeText(summary).then(() => {
+          const orig = el.copySummaryBtn.textContent;
+          el.copySummaryBtn.textContent = "COPIED!";
+          setTimeout(() => (el.copySummaryBtn.textContent = orig), 1200);
+        });
+      });
+
+      // Built-in Demo Workbook (synthetic enterprise_sales.twb)
+      const DEMO_TWB_XML = `<?xml version='1.0' encoding='utf-8' ?>
+<workbook original-version='18.1' source-build='2024.2.0 (20242.24.0613.1930)' source-platform='win' version='18.1'>
+  <datasources>
+    <datasource hasconnection='false' inline='true' name='Parameters' version='18.1'>
+      <column caption='Target Margin %' datatype='real' name='[Parameter 1]' param-domain-type='range' role='measure' value='0.25' />
+      <column caption='Top N Customers' datatype='integer' name='[Parameter 2]' param-domain-type='range' role='measure' value='10' />
+    </datasource>
+    <datasource caption='Enterprise Orders (Postgres)' inline='true' name='federated.0a1b2c3d4e5f' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='pg-prod-01.corp.internal' name='postgres.112233'>
+            <connection class='postgres' dbname='prod_analytics_dw' port='5432' server='pg-prod-01.corp.internal' username='bi_readonly' />
+          </named-connection>
+        </named-connections>
+        <relation connection='postgres.112233' name='Custom SQL Orders' type='text'>SELECT o.order_id, o.order_date, o.customer_id, o.segment, o.region, o.sales, o.profit, o.discount
+FROM analytics.fact_orders o
+WHERE o.status = 'CLOSED'</relation>
+      </connection>
+      <column caption='Profit Ratio' datatype='real' name='[Calculation_1001]' role='measure'><calculation class='tableau' formula='SUM([Profit]) / SUM([Sales])' /></column>
+      <column caption='Meets Target Margin' datatype='boolean' name='[Calculation_1002]' role='measure'><calculation class='tableau' formula='[Calculation_1001] &gt;= [Parameters].[Parameter 1]' /></column>
+      <column caption='Customer Lifetime Sales' datatype='real' name='[Calculation_1003]' role='measure'><calculation class='tableau' formula='{ FIXED [Customer ID] : SUM([Sales]) }' /></column>
+      <column caption='Avg Region Order Value' datatype='real' name='[Calculation_1004]' role='measure'><calculation class='tableau' formula='{ INCLUDE [Order ID] : SUM([Sales]) }' /></column>
+      <column caption='Pct of Total Excl Segment' datatype='real' name='[Calculation_1005]' role='measure'><calculation class='tableau' formula='SUM([Sales]) / SUM({ EXCLUDE [Segment] : SUM([Sales]) })' /></column>
+      <column caption='Rolling 3M Sales' datatype='real' name='[Calculation_1006]' role='measure'><calculation class='tableau' formula='WINDOW_SUM(SUM([Sales]), -2, 0)' /></column>
+      <column caption='Cumulative Revenue' datatype='real' name='[Calculation_1007]' role='measure'><calculation class='tableau' formula='RUNNING_SUM(SUM([Sales]))' /></column>
+      <column caption='Top N Customer Flag' datatype='boolean' name='[Calculation_1008]' role='measure'><calculation class='tableau' formula='INDEX() &lt;= [Parameters].[Parameter 2]' /></column>
+      <column caption='Legacy Discount Test (Unused)' datatype='string' name='[Calculation_9001]' role='dimension'><calculation class='tableau' formula='IF [Discount] &gt; 0.3 THEN &quot;High&quot; ELSE &quot;Normal&quot; END' /></column>
+      <column caption='Draft Regional LOD (Unused)' datatype='real' name='[Calculation_9002]' role='measure'><calculation class='tableau' formula='{ FIXED [Region] : AVG([Profit]) }' /></column>
+    </datasource>
+    <datasource caption='Regional Targets (Excel)' inline='true' name='federated.9z8y7x6w5v4u' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='Q4_Regional_Targets' name='excel-direct.445566'>
+            <connection class='excel-direct' filename='C:/Users/analyst/Finance/Q4_Regional_Targets.xlsx' />
+          </named-connection>
+        </named-connections>
+      </connection>
+      <column caption='Target Variance' datatype='real' name='[Calculation_2001]' role='measure'><calculation class='tableau' formula='SUM([Target Sales]) - SUM([Actual Sales])' /></column>
+    </datasource>
+  </datasources>
+  <worksheets>
+    <worksheet name='Executive KPI Overview'><table><view><datasources><datasource caption='Enterprise Orders (Postgres)' name='federated.0a1b2c3d4e5f' /></datasources><filter column='[Region]' /></view><rows>[Calculation_1001] [Calculation_1002] [Calculation_1003] [Calculation_1004]</rows></table></worksheet>
+    <worksheet name='Segment &amp; Rolling Trends'><table><view><datasources><datasource caption='Enterprise Orders (Postgres)' name='federated.0a1b2c3d4e5f' /></datasources></view><rows>[Calculation_1005] [Calculation_1006] [Calculation_1007]</rows></table></worksheet>
+    <worksheet name='Top Customers Leaderboard'><table><view><datasources><datasource caption='Enterprise Orders (Postgres)' name='federated.0a1b2c3d4e5f' /></datasources><filter column='[Calculation_1008]' /></view><rows>[Calculation_1003]</rows></table></worksheet>
+    <worksheet name='Regional Target vs Actual'><table><view><datasources><datasource caption='Regional Targets (Excel)' name='federated.9z8y7x6w5v4u' /></datasources></view><rows>[Calculation_2001]</rows></table></worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name='Executive Revenue Command Center'><size maxheight='900' maxwidth='1400' /><zones><zone name='Executive KPI Overview' /><zone name='Segment &amp; Rolling Trends' /><zone name='Top Customers Leaderboard' /></zones></dashboard>
+    <dashboard name='Regional Targets Tracker'><size maxheight='800' maxwidth='1200' /><zones><zone name='Regional Target vs Actual' /></zones></dashboard>
+  </dashboards>
+</workbook>`;
+
+      function loadDemoWorkbook() {
+        const bytes = new TextEncoder().encode(DEMO_TWB_XML);
+        runAudit(bytes, "enterprise_sales_demo.twb");
+      }
+
+      el.demoBtn.addEventListener("click", loadDemoWorkbook);
+
+      if (new URLSearchParams(window.location.search).get("demo") === "1") {
+        loadDemoWorkbook();
+      }
+    })();
+  </script>
+</body>
+</html>
